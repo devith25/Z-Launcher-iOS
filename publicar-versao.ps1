@@ -25,7 +25,7 @@ Write-Host "Versão $Versao (código $code)"
 & .\gradlew.bat assembleCompletoRelease assembleLiteRelease --console=plain
 if ($LASTEXITCODE -ne 0) { throw "Falha na compilação" }
 New-Item -ItemType Directory -Force dist | Out-Null
-$apk = "dist\ZLauncherIOS-v$Versao.apk"
+$apk = "dist\ZLauncherIOS-Completo-v$Versao.apk"
 $apkLite = "dist\ZLauncherIOS-Lite-v$Versao.apk"
 Copy-Item app\build\outputs\apk\completo\release\app-completo-release.apk $apk -Force
 Copy-Item app\build\outputs\apk\lite\release\app-lite-release.apk $apkLite -Force

@@ -17,14 +17,14 @@ Em [Releases](../../releases/latest) há duas edições:
 | Edição | Arquivo | Como instalar |
 |---|---|---|
 | **Lite** | `ZLauncherIOS-Lite-vX.apk` | Direto pelo celular. Não usa Acessibilidade nem Acesso às Notificações. |
-| **Completa** | `ZLauncherIOS-vX.apk` | Pelo computador com `adb install`. Inclui Central de Notificações, Tela Bloqueada e centrais em qualquer app. |
+| **Completa** | `ZLauncherIOS-Completo-vX.apk` | Pelo computador com `adb install`. Inclui Central de Notificações, Tela Bloqueada e centrais em qualquer app. |
 
 Por que a Completa vai pelo computador: o Google Play Protect bloqueia a instalação, por navegador, app de
 mensagens ou gerenciador de arquivos, de apps de fora da Play Store que pedem Acessibilidade ou Acesso às
 Notificações (proteção contra golpes). Instalações via `adb` não são afetadas.
 
 ```powershell
-adb install ZLauncherIOS-vX.apk
+adb install ZLauncherIOS-Completo-vX.apk
 ```
 
 Depois, em **Ajustes › Z Launcher**, ative o que a sua edição oferece.
