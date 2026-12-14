@@ -742,7 +742,13 @@ class LauncherState(private val activity: MainActivity) {
     fun openWriteSettings() =
         startSafe(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:${activity.packageName}")))
 
-    fun openAccessibilitySettings() = startSafe(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+    val isLite: Boolean get() = BuildConfig.EDITION == "lite"
+
+    private fun liteNotice() = Toast.makeText(activity, "Recurso da edição Completa do Z Launcher iOS (precisa de Acessibilidade e Acesso às Notificações, que o Android só permite instalar pelo computador).", Toast.LENGTH_LONG).show()
+
+    fun openAccessibilitySettings() {
+        if (isLite) liteNotice() else startSafe(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+    }
 
     fun openSettings(route: String = "main") {
         settingsStack.clear()
@@ -792,7 +798,9 @@ class LauncherState(private val activity: MainActivity) {
 
     fun requestDefaultLauncher() = activity.requestDefaultLauncher()
 
-    fun openBadgeSettings() = startSafe(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+    fun openBadgeSettings() {
+        if (isLite) liteNotice() else startSafe(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+    }
 
     fun changeWallpaper() =
         startSafe(Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), "Escolher Papel de Parede"))

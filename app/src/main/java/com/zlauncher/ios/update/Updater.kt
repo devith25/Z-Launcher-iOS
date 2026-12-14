@@ -45,6 +45,54 @@ object Updater {
     private var lastCheck = 0L
 
     val currentVersion: String get() = BuildConfig.VERSION_NAME
+    val isLite: Boolean get() = BuildConfig.EDITION == "lite"
+
+    /** Downloads only over HTTPS from GitHub (release files are served by githubusercontent.com). */
+    private fun isTrustedUrl(u: String?): Boolean = runCatching {
+        val url = URL(u)
+        val host = url.host.lowercase()
+        url.protocol == "https" && (host == "github.com" || host == "api.github.com" || host.endsWith(".githubusercontent.com"))
+    }.getOrDefault(false)
+
+    private fun sha256(bytes: ByteArray): String =
+        java.security.MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+
+    @Suppress("DEPRECATION")
+    private fun signers(info: android.content.pm.PackageInfo?): Set<String> {
+        info ?: return emptySet()
+        val sigs = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            info.signingInfo?.let { si ->
+                if (si.hasMultipleSigners()) si.apkContentsSigners else si.signingCertificateHistory
+            }
+        } else {
+            info.signatures
+        }
+        return sigs.orEmpty().map { sha256(it.toByteArray()) }.toSet()
+    }
+
+    /**
+     * Refuses anything that isn't a newer build of this same app signed with the same key,
+     * so a tampered or foreign APK can never be installed by the updater.
+     */
+    @Suppress("DEPRECATION")
+    private fun verify(ctx: Context, apk: File): String? {
+        val pm = ctx.packageManager
+        val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES
+        } else {
+            android.content.pm.PackageManager.GET_SIGNATURES
+        }
+        val archive = pm.getPackageArchiveInfo(apk.absolutePath, flags) ?: return "O arquivo baixado está corrompido."
+        if (archive.packageName != ctx.packageName) return "O arquivo baixado não é do Z Launcher iOS."
+        val installed = pm.getPackageInfo(ctx.packageName, flags)
+        val newCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) archive.longVersionCode else archive.versionCode.toLong()
+        val oldCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) installed.longVersionCode else installed.versionCode.toLong()
+        if (newCode <= oldCode) return "O arquivo baixado não é uma versão mais nova."
+        val a = signers(archive)
+        val b = signers(installed)
+        if (a.isEmpty() || b.isEmpty() || a.intersect(b).isEmpty()) return "A assinatura da atualização não confere. Instalação bloqueada por segurança."
+        return null
+    }
 
     /** "1.10.2" > "1.9" — compares number by number. */
     fun isNewer(remote: String, local: String): Boolean {
@@ -84,7 +132,12 @@ object Updater {
                         if (assets != null) {
                             for (i in 0 until assets.length()) {
                                 val a = assets.getJSONObject(i)
-                                if (a.optString("name").endsWith(".apk", ignoreCase = true)) {
+                                val name = a.optString("name")
+                                val isLiteAsset = name.contains("lite", ignoreCase = true)
+                                // Each edition only ever updates to its own edition.
+                                if (name.endsWith(".apk", ignoreCase = true) && isLiteAsset == isLite &&
+                                    isTrustedUrl(a.optString("browser_download_url"))
+                                ) {
                                     apk = a
                                     break
                                 }
@@ -129,6 +182,7 @@ object Updater {
                 val dir = File(app.cacheDir, "updates").apply { mkdirs() }
                 dir.listFiles()?.forEach { it.delete() }
                 val out = File(dir, "ZLauncherIOS-${release.version}.apk")
+                if (!isTrustedUrl(release.apkUrl)) error("untrusted url")
                 var url = URL(release.apkUrl)
                 var conn: HttpURLConnection
                 var redirects = 0
@@ -141,6 +195,7 @@ object Updater {
                     val code = conn.responseCode
                     if (code in 300..399 && redirects < 5) {
                         url = URL(url, conn.getHeaderField("Location"))
+                        if (!isTrustedUrl(url.toString())) error("untrusted redirect")
                         redirects++
                         continue
                     }
@@ -171,6 +226,12 @@ object Updater {
         }
         if (file == null) {
             _status.value = UpdateStatus.Error("O download falhou. Verifique sua conexão e tente novamente.", release)
+            return
+        }
+        val problem = withContext(Dispatchers.IO) { runCatching { verify(app, file) }.getOrElse { "Não foi possível verificar a atualização." } }
+        if (problem != null) {
+            file.delete()
+            _status.value = UpdateStatus.Error(problem, release)
             return
         }
         _status.value = UpdateStatus.Installing(release)

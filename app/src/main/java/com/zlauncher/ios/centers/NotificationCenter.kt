@@ -145,13 +145,18 @@ fun NotificationCenter(host: CenterHost, lock: Boolean = false, wallpaper: Image
                 when {
                     !connected -> item {
                         val c = cardColors()
+                        val lite = com.zlauncher.ios.BuildConfig.EDITION == "lite"
                         Column(
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.bg)
-                                .noRippleClickable { host.start(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
+                                .noRippleClickable { if (!lite) host.start(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
                                 .padding(16.dp),
                         ) {
-                            Text("Ative o acesso às notificações", color = c.title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                            Text("Toque aqui e permita o Z Launcher para ver suas notificações nesta tela.", color = c.text, fontSize = 15.sp)
+                            Text(if (lite) "Disponível na edição Completa" else "Ative o acesso às notificações", color = c.title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                if (lite) "A edição Lite não lê notificações. Instale a edição Completa pelo computador para vê-las aqui."
+                                else "Toque aqui e permita o Z Launcher para ver suas notificações nesta tela.",
+                                color = c.text, fontSize = 15.sp,
+                            )
                         }
                     }
                     groups.isEmpty() -> item {

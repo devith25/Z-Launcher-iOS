@@ -54,6 +54,20 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+    // Completa: Central de Notificações/Controle em qualquer app, Tela Bloqueada (Acessibilidade + Notificações).
+    // Lite: sem essas duas permissões sensíveis — instala direto pelo celular.
+    flavorDimensions += "edition"
+    productFlavors {
+        create("completo") {
+            dimension = "edition"
+            buildConfigField("String", "EDITION", "\"completo\"")
+        }
+        create("lite") {
+            dimension = "edition"
+            buildConfigField("String", "EDITION", "\"lite\"")
+        }
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true

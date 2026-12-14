@@ -12,8 +12,29 @@ Launcher para Android no estilo do iOS 18.
 
 ## Instalar
 
-Baixe o APK mais recente em [Releases](../../releases/latest) e instale.
-Depois, em **Ajustes › Z Launcher**, ative: Launcher Padrão, Acessibilidade, Acesso às Notificações e Modificar Ajustes do Sistema.
+Em [Releases](../../releases/latest) há duas edições:
+
+| Edição | Arquivo | Como instalar |
+|---|---|---|
+| **Lite** | `ZLauncherIOS-Lite-vX.apk` | Direto pelo celular. Não usa Acessibilidade nem Acesso às Notificações. |
+| **Completa** | `ZLauncherIOS-vX.apk` | Pelo computador com `adb install`. Inclui Central de Notificações, Tela Bloqueada e centrais em qualquer app. |
+
+Por que a Completa vai pelo computador: o Google Play Protect bloqueia a instalação, por navegador, app de
+mensagens ou gerenciador de arquivos, de apps de fora da Play Store que pedem Acessibilidade ou Acesso às
+Notificações (proteção contra golpes). Instalações via `adb` não são afetadas.
+
+```powershell
+adb install ZLauncherIOS-vX.apk
+```
+
+Depois, em **Ajustes › Z Launcher**, ative o que a sua edição oferece.
+
+## Segurança
+
+- Sem acesso à internet além do GitHub (apenas para verificar e baixar atualizações, via HTTPS).
+- O atualizador só instala um APK do próprio Z Launcher iOS, de versão maior e assinado com a mesma chave.
+- Não lê o conteúdo das telas (`canRetrieveWindowContent=false`), não coleta nem envia dados, sem backup em nuvem.
+- Vê apenas os apps com ícone (sem `QUERY_ALL_PACKAGES`).
 
 ## Publicar uma nova versão
 

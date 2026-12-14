@@ -425,7 +425,7 @@ private fun MainPage(state: LauncherState) {
                             }) { open("update") }
                         }
                     }
-                    if (!state.isDefaultLauncher || !state.badgeAccess) {
+                    if (!state.isDefaultLauncher || (!state.isLite && !state.badgeAccess)) {
                         Spacer(Modifier.height(18.dp))
                         Group(pal) {
                             Cell(pal, "Concluir a Configuração do Z Launcher", value = null, titleColor = pal.text, trailing = {
@@ -510,11 +510,18 @@ private fun LazyListScope.launcherPage(state: LauncherState, pal: Palette) {
     item {
         val cc by EdgeService.running.collectAsState()
         Group(pal) {
+            Cell(pal, "Edição", value = if (state.isLite) "Lite" else "Completa", chevron = false)
+        }
+        if (state.isLite) {
+            Footer(pal, "A edição Lite não usa Acessibilidade nem Acesso às Notificações, por isso instala direto pelo celular. A Central de Notificações, a Tela Bloqueada e as centrais em outros apps são da edição Completa, que deve ser instalada pelo computador.")
+        }
+        Spacer(Modifier.height(26.dp))
+        Group(pal) {
             Cell(pal, "Launcher Padrão", Icons.Rounded.Home, IOS.Blue, if (state.isDefaultLauncher) "Ativo" else "Desativado") { state.requestDefaultLauncher() }
             Sep(pal)
-            Cell(pal, "Deslizar do Topo (Acessibilidade)", Icons.Rounded.ToggleOn, IOS.Gray, if (cc) "Ativo" else "Desativado") { state.openAccessibilitySettings() }
+            Cell(pal, "Deslizar do Topo (Acessibilidade)", Icons.Rounded.ToggleOn, IOS.Gray, if (state.isLite) "Edição Completa" else if (cc) "Ativo" else "Desativado") { state.openAccessibilitySettings() }
             Sep(pal)
-            Cell(pal, "Acesso às Notificações", Icons.Rounded.Notifications, IOS.Red, if (state.badgeAccess) "Ativo" else "Desativado") { state.openBadgeSettings() }
+            Cell(pal, "Acesso às Notificações", Icons.Rounded.Notifications, IOS.Red, if (state.isLite) "Edição Completa" else if (state.badgeAccess) "Ativo" else "Desativado") { state.openBadgeSettings() }
             Sep(pal)
             Cell(pal, "Modificar Ajustes do Sistema", Icons.Rounded.LightMode, IOS.Blue, if (state.canWriteSettings) "Permitido" else "Não") { state.openWriteSettings() }
         }
